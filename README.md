@@ -1,10 +1,14 @@
-# Forex Factory Calendar for Python
+<h1 align="center">Forex Factory Calendar</h1>
 
-Get the [Forex Factory](https://www.forexfactory.com/calendar) economic calendar as Python dicts, CSV or JSON, and get an alert on Discord, Telegram or a webhook before each event.
+<p align="center">
+  The Forex Factory economic calendar in Python, with alerts on Discord, Telegram or any webhook.
+</p>
 
-```bash
-pip install forex-factory-calendar
-```
+<p align="center">
+  <a href="https://pypi.org/project/forex-factory-calendar/"><img src="https://img.shields.io/pypi/v/forex-factory-calendar" alt="PyPI version"></a>
+  <a href="https://pypi.org/project/forex-factory-calendar/"><img src="https://img.shields.io/badge/python-3.10%2B-blue" alt="Python 3.10 or newer"></a>
+  <a href="https://github.com/fizahkhalid/forex_factory_calendar_news_scraper/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
+</p>
 
 ```python
 from ff_calendar_toolkit import get_events
@@ -13,80 +17,83 @@ for event in get_events(currencies=["USD"], impacts=["red"], timezone="Europe/Lo
     print(event["day"], event["time"], event["event"], event["forecast"])
 ```
 
-```
+```text
 Wed 13:30 Core PCE Price Index m/m 0.2%
 Wed 13:30 Final GDP q/q 4.3%
 ```
 
-- This week's events come from Forex Factory's own weekly export: no browser, no API key
-- Full months, past or future, through headless Chrome
-- Filters by currency and impact, and converts times to your timezone
-- Alert rules by currency, impact, event name, keyword or weekday
-- Runs from Python, the command line or Docker
+## Features
 
-This is an unofficial project. It is not connected to Forex Factory.
+- **This week in about a second**, with no browser and no API key
+- **Full months**, past or future, through headless Chrome
+- **Filters** by currency and impact, with times in your timezone
+- **Alerts** before an event, with rules by currency, impact, name, keyword or weekday
+- **CSV and JSON** files, with a history of every run
+- **Docker Compose** setup that runs it all day
 
-## Command line
+## Installation
 
 ```bash
-ff-calendar scrape                                        # this week, default filters
-ff-calendar scrape --currencies USD JPY --impacts red orange --timezone Asia/Tokyo
-ff-calendar scrape --months 2025-03 --format csv          # one full month, needs Chrome
-ff-calendar --help
+pip install forex-factory-calendar
 ```
 
-The files are written to `news/` in the current folder:
+Full months also need Google Chrome.
 
+## Usage
+
+### Python
+
+```python
+get_events()                                    # this week
+get_events("2025-03", currencies=["USD"])       # one month
+get_events(impacts=["red", "orange"], timezone="Asia/Tokyo")
 ```
-news/last_run/     only the files of the last run
-news/monthly/      one file for each week or month, updated on each run
-news/history/      a copy of every run
-```
 
-## Week or month
-
-| | `week` (default) | `this`, `next`, `march`, `2025-03` |
-|---|---|---|
-| Source | Official weekly export | The calendar page, in headless Chrome |
-| Needs | Nothing else | Google Chrome |
-| Speed | About a second | A minute or more for each month |
-| Actual results | No, the field is empty | Yes |
-| Tentative events | Have a guessed time and are not marked | Have the time `Tentative` |
-| Works every time | Yes, if the export is online | No. Forex Factory can show a security check. This project does not bypass it. |
-
-Download the export at most once an hour.
-
-## Event fields
-
-Every value is a string. A missing value is an empty string.
+Each event is a dict of strings:
 
 | Field | Example | Notes |
 |---|---|---|
-| `date` | `07/03/2025` | Day first, in your timezone |
-| `time` | `13:30` | 24 hours, or `All Day` or `Tentative` |
-| `timezone` | `Europe/London` | The timezone of `date` and `time` |
+| `date` | `07/03/2025` | Day first |
 | `day` | `Fri` | |
+| `time` | `13:30` | Or `All Day`, `Tentative` |
+| `timezone` | `UTC` | |
 | `currency` | `USD` | |
-| `impact` | `red` | See the table below |
+| `impact` | `red` | `red` high, `orange` medium, `yellow` low, `gray` holiday |
 | `event` | `Core CPI m/m` | |
-| `actual` | `0.2%` | Always empty for `week` |
+| `actual` | `0.2%` | Months only |
 | `forecast` | `0.3%` | |
 | `previous` | `0.4%` | |
 | `detail` | `https://www.forexfactory.com/...` | |
 | `scraped_at` | `2025-03-01T08:00:00+00:00` | UTC |
 
-| Impact | Meaning |
-|---|---|
-| `red` | High |
-| `orange` | Medium |
-| `yellow` | Low |
-| `gray` | Holiday or not economic |
+`get_events` raises `CalendarNotFoundError` if no calendar came back, and `ValueError` for a wrong month, impact or timezone.
 
-Defaults: currencies `CAD EUR GBP USD`, impacts `red orange gray`, timezone `UTC`.
+### Command line
+
+```bash
+ff-calendar scrape                                      # this week
+ff-calendar scrape --months this next 2025-03           # full months
+ff-calendar scrape --currencies USD JPY --impacts red   # filters
+ff-calendar --help
+```
+
+The files go to `news/`: `last_run/` has the latest run, `monthly/` has one file for each week or month, and `history/` keeps every run.
+
+### Week or month
+
+| | `week` (default) | `this`, `next`, `march`, `2025-03` |
+|---|---|---|
+| Source | Forex Factory's weekly export | The calendar page |
+| Speed | About a second | A minute or more for each month |
+| Needs Chrome | No | Yes |
+| Actual results | No | Yes |
+| Tentative events | Have a guessed time | Marked `Tentative` |
+
+The site sometimes does not show the calendar to an automated browser, so a month can fail.
 
 ## Alerts
 
-`ff-calendar alerts-check` reads the files in `news/` and sends the alerts that are due. Each alert is sent once. You need three files in the folder where you run it.
+Put three files in one folder.
 
 `config.yaml`:
 
@@ -117,40 +124,20 @@ deliver:
   - discord_main
 ```
 
-Then:
+Then run this in the folder:
 
 ```bash
-ff-calendar test-notify     # sends a real test message
-ff-calendar scrape
-ff-calendar alerts-check
+ff-calendar test-notify     # sends a test message
+ff-calendar scrape          # gets the events
+ff-calendar alerts-check    # sends the alerts that are due
 ```
 
-To keep it running, use Docker (below) or cron:
+Run `scrape` each day and `alerts-check` every 5 minutes, with cron or [Docker](#docker). Each alert is sent once.
 
-```cron
-0 6 * * *    cd /path/to/folder && ff-calendar scrape
-*/5 * * * *  cd /path/to/folder && ff-calendar alerts-check
-```
+A rule can match on `currencies`, `impacts`, `event_names` (exact), `event_keywords` (part of the name) and `weekdays`. An event must pass all the fields you set.
 
-An alert can only be sent for an event that passed your `scrape` filters.
-
-### Rules
-
-One YAML file for each rule in `rules/`. All `match` fields are optional, and an event must pass all of them.
-
-| Field | Example |
-|---|---|
-| `currencies` | `[USD, EUR]` |
-| `impacts` | `[red, orange]` |
-| `event_names` | `["Core CPI m/m"]`, the exact name |
-| `event_keywords` | `[CPI, Non-Farm]`, a part of the name |
-| `weekdays` | `[Mon, Wed]` |
-
-Set `enabled: false` in a rule or a connector to turn it off.
-
-### Where alerts go
-
-**Discord**
+<details>
+<summary><b>Set up Discord</b></summary>
 
 A webhook is a special URL that lets this script post messages directly to a channel. No bot account or coding required.
 
@@ -166,7 +153,10 @@ How to create one:
 
 Keep the webhook URL private. Anyone with it can post to your channel.
 
-**Telegram**
+</details>
+
+<details>
+<summary><b>Set up Telegram</b></summary>
 
 Create a bot via [@BotFather](https://t.me/BotFather) (`/newbot`). Get your chat ID by messaging the bot, then calling `https://api.telegram.org/bot<TOKEN>/getUpdates`. Group chat IDs are negative.
 
@@ -183,7 +173,10 @@ TELEGRAM_BOT_TOKEN=123456:ABC-DEF
 TELEGRAM_CHAT_ID=-1001234567890
 ```
 
-**Webhook**
+</details>
+
+<details>
+<summary><b>Set up a webhook</b></summary>
 
 Sends a JSON payload with `message`, `rule`, `event`, and `event_time` fields. Supports an optional auth header.
 
@@ -196,29 +189,22 @@ Sends a JSON payload with `message`, `rule`, `event`, and `event_time` fields. S
   auth_header_env: ALERT_WEBHOOK_AUTH
 ```
 
-## Run it all the time with Docker
+</details>
+
+## Docker
 
 ```bash
 git clone https://github.com/fizahkhalid/forex_factory_calendar_news_scraper.git
 cd forex_factory_calendar_news_scraper
-cp .env.example .env          # add your secrets
-# turn on your connectors in config.yaml, edit rules/
+cp .env.example .env     # then add your secrets, and turn on connectors in config.yaml
 ./scripts/refresh_docker.sh refresh
 ```
 
-This starts one container that updates the calendar each day and one that checks the alerts.
-
-```bash
-./scripts/refresh_docker.sh status
-./scripts/refresh_docker.sh restart
-./scripts/refresh_docker.sh down
-```
-
-The logs are in `state/logs/`.
+One container updates the calendar each day and one checks the alerts. Use `status`, `restart` or `down` in place of `refresh` to manage them.
 
 ## Viewer
 
-A local page to browse the data and edit rules:
+Browse the events and edit the rules in your browser:
 
 ```bash
 pip install "forex-factory-calendar[viewer]"
@@ -227,7 +213,10 @@ ff-calendar view
 
 ## Configuration
 
-`config.yaml` is optional. Order: command line, then environment variables, then `config.yaml`, then the defaults shown here.
+Command line options come first, then environment variables, then `config.yaml`, then the defaults.
+
+<details>
+<summary><b>All options in config.yaml</b></summary>
 
 ```yaml
 months: [week]              # week | this | next | march | 2025-03
@@ -253,37 +242,26 @@ alerts:
 
 For another Docker schedule, set `CRON_SCHEDULE` or `FF_ALERT_CRON_SCHEDULE` in `.env`.
 
-## For AI agents and scripts
+</details>
 
-- Use `get_events()` for data. It returns a list of dicts and writes no files.
-- Start with `week`. Use a month only for past data, future months or actual results.
-- Impacts are colors. `high` gives an error that lists the allowed values.
-- `date` is day first: `07/03/2025` is 7 March. Skip `All Day` and `Tentative` before you parse `time`.
-- An empty list means that no event passed the filters. A failure raises `CalendarNotFoundError` (no calendar came back) or `ValueError` (wrong month, impact or timezone).
-- `ff-calendar` exits with 0 when it worked and 1 when it failed. Read the data from `news/last_run/*.json`, not from the printed text.
-- `test-notify` and `alerts-check` send real messages.
-
-## Problems
+## Troubleshooting
 
 | Problem | What to do |
 |---|---|
 | `Forex Factory did not return the calendar` | Use `week`, or try the month again later. |
-| `Could not download the Forex Factory weekly export` | Wait before you try again. Too many downloads can be blocked. |
-| An event is missing | Check the filters. Low impact (`yellow`) and currencies such as JPY are off by default. |
+| `Could not download the Forex Factory weekly export` | Wait before you try again. Once an hour is enough. |
+| An event is missing | Check the filters. The defaults are `CAD EUR GBP USD` and `red orange gray`. |
 | No alert arrives | Run `ff-calendar test-notify`, then check that the event is in `news/`. |
 
-Found something else? [Open an issue](https://github.com/fizahkhalid/forex_factory_calendar_news_scraper/issues).
+## Contributing
 
-## Work on the code
+Issues and pull requests are welcome. To run the tests:
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[viewer]"
+pip install -e .
 python -m unittest discover tests
 ```
 
-`local_api.py` is a small local API for the saved files. It needs `pip install -r requirements.txt`.
+---
 
-## Terms
-
-MIT license for the code. The calendar data belongs to Forex Factory. Its [notices](https://www.forexfactory.com/notices) do not allow you to copy or republish the data, so read them before you use this in a product.
+For educational use. Respect Forex Factory's terms of service.
