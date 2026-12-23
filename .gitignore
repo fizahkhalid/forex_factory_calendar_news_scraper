@@ -10,3 +10,6 @@ env/
 .codex
 news/
 state/
+build/
+dist/
+*.egg-info/

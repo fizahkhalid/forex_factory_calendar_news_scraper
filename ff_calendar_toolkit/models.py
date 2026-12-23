@@ -2,6 +2,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
+class CalendarNotFoundError(RuntimeError):
+    """Forex Factory did not return the calendar."""
+
+
 @dataclass(frozen=True)
 class RunOptions:
     config_path: Path

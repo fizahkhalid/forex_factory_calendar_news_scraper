@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "forex-factory-calendar"
+version = "2.1.0"
+description = "Forex Factory economic calendar in Python: events as dicts, CSV or JSON, with Discord, Telegram and webhook alerts"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Fizah Khalid" }]
+keywords = ["forex factory", "forexfactory", "economic calendar", "forex news", "forex", "trading", "scraper", "alerts", "discord", "telegram"]
+classifiers = [
+    "Intended Audience :: Developers",
+    "Intended Audience :: Financial and Insurance Industry",
+    "Programming Language :: Python :: 3",
+    "Topic :: Office/Business :: Financial",
+]
+dependencies = [
+    "selenium>=4.13",
+    "pytz",
+    "PyYAML>=6.0",
+    "rich>=13.0",
+    "webdriver-manager>=4.0",
+]
+
+[project.optional-dependencies]
+viewer = ["streamlit>=1.40", "pandas>=2.2"]
+
+[project.urls]
+Repository = "https://github.com/fizahkhalid/forex_factory_calendar_news_scraper"
+Issues = "https://github.com/fizahkhalid/forex_factory_calendar_news_scraper/issues"
+
+[project.scripts]
+ff-calendar = "ff_calendar_toolkit.cli:main"
+
+[tool.setuptools]
+packages = ["ff_calendar_toolkit", "ff_calendar_toolkit.alerts"]

@@ -1,5 +1,5 @@
 months:
-  - this
+  - week
 output_format: both
 output_dir: news
 timezone: Asia/Karachi
@@ -13,7 +13,7 @@ allowed_impacts:
   - orange
   - gray
 headless: true
-schedule_preset: weekly
+schedule_preset: daily
 viewer_host: 127.0.0.1
 viewer_port: 8501
 

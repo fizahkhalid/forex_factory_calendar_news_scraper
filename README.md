@@ -1,202 +1,143 @@
-# Forex Factory Calendar Scraper & Alert System
+<h1 align="center">Forex Factory Calendar</h1>
 
-Python scraper for the [Forex Factory](https://www.forexfactory.com/calendar) economic calendar. Pulls monthly events into structured CSV/JSON, filters by currency and impact, converts timezones, and fires configurable pre-event alerts to Discord, Telegram, or any HTTP webhook.
+<p align="center">
+  The Forex Factory economic calendar in Python, with alerts on Discord, Telegram or any webhook.
+</p>
+
+<p align="center">
+  <a href="https://pypi.org/project/forex-factory-calendar/"><img src="https://img.shields.io/pypi/v/forex-factory-calendar" alt="PyPI version"></a>
+  <a href="https://pypi.org/project/forex-factory-calendar/"><img src="https://img.shields.io/badge/python-3.10%2B-blue" alt="Python 3.10 or newer"></a>
+  <a href="https://github.com/fizahkhalid/forex_factory_calendar_news_scraper/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
+</p>
+
+```python
+from ff_calendar_toolkit import get_events
+
+for event in get_events(currencies=["USD"], impacts=["red"], timezone="Europe/London"):
+    print(event["day"], event["time"], event["event"], event["forecast"])
+```
+
+```text
+Wed 13:30 Core PCE Price Index m/m 0.2%
+Wed 13:30 Final GDP q/q 4.3%
+```
 
 ## Features
 
-- Scrapes the full FF economic calendar — currency, impact, time, event name, detail URL
-- Filter by currency (USD, EUR, GBP, CAD, JPY, ...) and impact level (high/medium/low)
-- Converts all event times to your local timezone
-- Stores data in three tiers: last run, monthly canonical, and timestamped history
-- Rule-based alerts: match events by currency, impact, keywords, exact name, or weekday
-- Fires alerts N minutes before each matched event
-- Delivers to Discord webhooks, Telegram bots, or any HTTPS endpoint
-- Runs unattended via Docker Compose with built-in scheduling
-- Optional Streamlit UI for browsing data and editing rules live
+- **This week in about a second**, with no browser and no API key
+- **Full months**, past or future, through headless Chrome
+- **Filters** by currency and impact, with times in your timezone
+- **Alerts** before an event, with rules by currency, impact, name, keyword or weekday
+- **CSV and JSON** files, with a history of every run
+- **Docker Compose** setup that runs it all day
 
-## Quickstart
-
-**Docker (recommended)**
+## Installation
 
 ```bash
-cp .env.example .env
-# add connector secrets to .env, enable connectors in config.yaml
-./scripts/refresh_docker.sh refresh
+pip install forex-factory-calendar
 ```
 
-That builds the image, starts the scraper scheduler and the alert checker, and prints their status. Common management commands:
+Full months also need Google Chrome.
+
+## Usage
+
+### Python
+
+```python
+get_events()                                    # this week
+get_events("2025-03", currencies=["USD"])       # one month
+get_events(impacts=["red", "orange"], timezone="Asia/Tokyo")
+```
+
+Each event is a dict of strings:
+
+| Field | Example | Notes |
+|---|---|---|
+| `date` | `07/03/2025` | Day first |
+| `day` | `Fri` | |
+| `time` | `13:30` | Or `All Day`, `Tentative` |
+| `timezone` | `UTC` | |
+| `currency` | `USD` | |
+| `impact` | `red` | `red` high, `orange` medium, `yellow` low, `gray` holiday |
+| `event` | `Core CPI m/m` | |
+| `actual` | `0.2%` | Months only |
+| `forecast` | `0.3%` | |
+| `previous` | `0.4%` | |
+| `detail` | `https://www.forexfactory.com/...` | |
+| `scraped_at` | `2025-03-01T08:00:00+00:00` | UTC |
+
+`get_events` raises `CalendarNotFoundError` if no calendar came back, and `ValueError` for a wrong month, impact or timezone.
+
+### Command line
 
 ```bash
-./scripts/refresh_docker.sh restart   # restart without rebuilding
-./scripts/refresh_docker.sh down      # stop and remove containers
-./scripts/refresh_docker.sh status    # show running containers
-docker compose logs -f alerts         # tail alert logs
-docker compose logs -f scraper        # tail scraper logs
+ff-calendar scrape                                      # this week
+ff-calendar scrape --months this next 2025-03           # full months
+ff-calendar scrape --currencies USD JPY --impacts red   # filters
+ff-calendar --help
 ```
 
-**Local**
+The files go to `news/`: `last_run/` has the latest run, `monthly/` has one file for each week or month, and `history/` keeps every run.
 
-```bash
-./scripts/setup_env.sh
-cp .env.example .env
-./scripts/run.sh scrape
-```
+### Week or month
 
-## Commands
+| | `week` (default) | `this`, `next`, `march`, `2025-03` |
+|---|---|---|
+| Source | Forex Factory's weekly export | The calendar page |
+| Speed | About a second | A minute or more for each month |
+| Needs Chrome | No | Yes |
+| Actual results | No | Yes |
+| Tentative events | Have a guessed time | Marked `Tentative` |
 
-```bash
-python -m ff_calendar_toolkit.cli scrape           # scrape now
-python -m ff_calendar_toolkit.cli alerts-check     # check alerts now
-python -m ff_calendar_toolkit.cli test-notify      # verify notification delivery
-python -m ff_calendar_toolkit.cli view             # open the Streamlit UI
-```
+The site sometimes does not show the calendar to an automated browser, so a month can fail.
 
----
+## Alerts
 
-## Scraping
+Put three files in one folder.
 
-### What gets scraped
-
-Each event row contains:
-
-| Field | Example |
-|---|---|
-| `currency` | `USD` |
-| `impact` | `red` |
-| `date` | `2025-01-15` |
-| `time` | `13:30` |
-| `event` | `Core CPI m/m` |
-| `detail` | `https://www.forexfactory.com/...` |
-| `timezone` | `Asia/Karachi` |
-| `scraped_at` | `2025-01-14T08:00:00` |
-
-### Filtering
-
-Control which events are stored via `config.yaml`:
+`config.yaml`:
 
 ```yaml
-allowed_currencies:
-  - USD
-  - EUR
-  - GBP
-  - CAD
-
-allowed_impacts:
-  - red      # high impact
-  - orange   # medium impact
-  - gray     # low impact / holidays
+alerts:
+  connectors:
+    - id: discord_main
+      type: discord
+      webhook_url_env: DISCORD_WEBHOOK_URL
 ```
 
-Override at runtime with CLI flags:
+`.env`:
 
-```bash
-python -m ff_calendar_toolkit.cli scrape --currencies USD EUR --impacts red orange
+```env
+DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/1234567890/xxxx
 ```
 
-### Month selection
+`rules/usd-high-impact.yaml`:
 
 ```yaml
-months:
-  - this     # current month
-  - next     # next month
-```
-
-Or pass a specific month:
-
-```bash
-python -m ff_calendar_toolkit.cli scrape --months 2025-03
-```
-
-Multiple values are supported: `--months this next 2025-06`
-
-### Output format and storage
-
-```yaml
-output_format: both   # csv | json | both
-output_dir: news
-```
-
-Three storage tiers are written on every run:
-
-```
-news/last_run/     ← overwritten each run (easy to read latest)
-news/monthly/      ← canonical file for each month (updated in place)
-news/history/      ← timestamped snapshots, never overwritten
-```
-
-### Timezone conversion
-
-```yaml
-timezone: Asia/Karachi
-```
-
-All event times are converted from the Forex Factory source timezone to your configured timezone. Any [tz database name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) works.
-
----
-
-## Scheduling
-
-Set `schedule_preset` in `config.yaml`:
-
-**Scraper presets**
-
-| Preset | Cron |
-|---|---|
-| `weekly` (default) | `0 0 * * 0` |
-| `daily` | `0 0 * * *` |
-| `monthly` | `0 0 1 * *` |
-| `hourly` | `0 * * * *` |
-
-**Alert check presets**
-
-| Preset | Cron |
-|---|---|
-| `every_1_minute` | `* * * * *` |
-| `every_5_minutes` | `*/5 * * * *` |
-| `every_10_minutes` | `*/10 * * * *` |
-| `hourly` | `0 * * * *` |
-
-Use a custom cron expression instead of a preset via the `CRON_SCHEDULE` or `ALERT_CRON_SCHEDULE` env variables.
-
----
-
-## Alert rules
-
-One YAML file per rule in `rules/`. A rule fires when all `match` conditions are met.
-
-```yaml
-name: usd-cpi-alert
-enabled: true
+name: usd-high-impact
 match:
   currencies: [USD]
   impacts: [red]
-  event_keywords: [CPI]
-  weekdays: [Wed]
 trigger:
   minutes_before: 10
 deliver:
   - discord_main
 ```
 
-**Match fields** (all optional, combined with AND logic):
+Then run this in the folder:
 
-| Field | Type | Example |
-|---|---|---|
-| `currencies` | list | `[USD, EUR, GBP]` |
-| `impacts` | list | `[red, orange]` |
-| `event_names` | list | exact event name match |
-| `event_keywords` | list | substring match on event name |
-| `weekdays` | list | `[Mon, Tue, Wed, Thu, Fri]` |
+```bash
+ff-calendar test-notify     # sends a test message
+ff-calendar scrape          # gets the events
+ff-calendar alerts-check    # sends the alerts that are due
+```
 
-Multiple rules can target the same connector. State is tracked so an alert fires only once per event.
+Run `scrape` each day and `alerts-check` every 5 minutes, with cron or [Docker](#docker). Each alert is sent once.
 
----
+A rule can match on `currencies`, `impacts`, `event_names` (exact), `event_keywords` (part of the name) and `weekdays`. An event must pass all the fields you set.
 
-## Notification setup
-
-Enable connectors in `config.yaml` under `alerts.connectors`, then add secrets to `.env`.
-
-**Discord**
+<details>
+<summary><b>Set up Discord</b></summary>
 
 A webhook is a special URL that lets this script post messages directly to a channel. No bot account or coding required.
 
@@ -207,29 +148,15 @@ How to create one:
 3. In the left menu click **Integrations**
 4. Click **Create Webhook** (or **New Webhook** if one already exists)
 5. Give it a name like `Forex Factory Alerts` and optionally upload an avatar
-6. Click **Copy Webhook URL** — this is the URL you need
-7. Paste it into your `.env` as shown below
+6. Click **Copy Webhook URL**
+7. Paste it into your `.env` as `DISCORD_WEBHOOK_URL`
 
-Keep the webhook URL private — anyone with it can post to your channel.
+Keep the webhook URL private. Anyone with it can post to your channel.
 
-```yaml
-- id: discord_main
-  type: discord
-  enabled: true
-  webhook_url_env: DISCORD_WEBHOOK_URL
-```
+</details>
 
-```env
-DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/1234567890/xxxx
-```
-
-Verify it works by running:
-
-```bash
-python -m ff_calendar_toolkit.cli test-notify
-```
-
-**Telegram**
+<details>
+<summary><b>Set up Telegram</b></summary>
 
 Create a bot via [@BotFather](https://t.me/BotFather) (`/newbot`). Get your chat ID by messaging the bot, then calling `https://api.telegram.org/bot<TOKEN>/getUpdates`. Group chat IDs are negative.
 
@@ -246,7 +173,10 @@ TELEGRAM_BOT_TOKEN=123456:ABC-DEF
 TELEGRAM_CHAT_ID=-1001234567890
 ```
 
-**Webhook**
+</details>
+
+<details>
+<summary><b>Set up a webhook</b></summary>
 
 Sends a JSON payload with `message`, `rule`, `event`, and `event_time` fields. Supports an optional auth header.
 
@@ -259,62 +189,78 @@ Sends a JSON payload with `message`, `rule`, `event`, and `event_time` fields. S
   auth_header_env: ALERT_WEBHOOK_AUTH
 ```
 
-**Testing your setup**
+</details>
 
-After configuring any connector, run:
+## Docker
 
 ```bash
-python -m ff_calendar_toolkit.cli test-notify
+git clone https://github.com/fizahkhalid/forex_factory_calendar_news_scraper.git
+cd forex_factory_calendar_news_scraper
+cp .env.example .env     # then add your secrets, and turn on connectors in config.yaml
+./scripts/refresh_docker.sh refresh
 ```
 
-It sends a real test message through every enabled connector and prints the result:
+One container updates the calendar each day and one checks the alerts. Use `status`, `restart` or `down` in place of `refresh` to manage them.
 
+## Viewer
+
+Browse the events and edit the rules in your browser:
+
+```bash
+pip install "forex-factory-calendar[viewer]"
+ff-calendar view
 ```
-ok    discord_main
-ok    telegram_main
-fail  webhook_main: Missing required secret environment variable 'ALERT_WEBHOOK_URL'
-```
 
-`fail` lines show the exact error — usually a missing `.env` variable or an invalid URL. Fix those before relying on live alerts.
+## Configuration
 
----
+Command line options come first, then environment variables, then `config.yaml`, then the defaults.
 
-## Configuration reference
-
-Full `config.yaml` with all available keys:
+<details>
+<summary><b>All options in config.yaml</b></summary>
 
 ```yaml
-months: [this]              # this | next | YYYY-MM (list)
+months: [week]              # week | this | next | march | 2025-03
 output_format: both         # csv | json | both
 output_dir: news
 timezone: UTC               # any tz database name
-allowed_currencies: [USD, EUR, GBP, CAD]
+allowed_currencies: [CAD, EUR, GBP, USD]
 allowed_impacts: [red, orange, gray]
 headless: true
-schedule_preset: weekly     # weekly | daily | monthly | hourly
+schedule_preset: daily      # Docker only: hourly | daily | weekly | monthly
 viewer_host: 127.0.0.1
 viewer_port: 8501
 
 alerts:
   rules_dir: rules
   state_dir: state/alerts
-  check_interval_minutes: 5
-  schedule_preset: every_5_minutes
+  schedule_preset: every_5_minutes   # Docker only: every_1_minute | every_5_minutes | every_10_minutes | hourly
   retry_attempts: 3
   retry_backoff_seconds: 1
   message_prefix: "Forex Factory Alert"
   connectors: []
 ```
 
-Config precedence: **CLI flags > env vars > config.yaml > defaults**
+For another Docker schedule, set `CRON_SCHEDULE` or `FF_ALERT_CRON_SCHEDULE` in `.env`.
 
----
+</details>
 
 ## Troubleshooting
 
-- Alerts not firing: check `enabled: true` on the rule and connector, and confirm the secret exists in `.env`
-- Run `test-notify` to verify delivery works before waiting for a real event
-- If the FF site changes and rows stop parsing, update selectors in `ff_calendar_toolkit/scraper.py`
+| Problem | What to do |
+|---|---|
+| `Forex Factory did not return the calendar` | Use `week`, or try the month again later. |
+| `Could not download the Forex Factory weekly export` | Wait before you try again. Once an hour is enough. |
+| An event is missing | Check the filters. The defaults are `CAD EUR GBP USD` and `red orange gray`. |
+| No alert arrives | Run `ff-calendar test-notify`, then check that the event is in `news/`. |
+
+## Contributing
+
+Issues and pull requests are welcome. To run the tests:
+
+```bash
+pip install -e .
+python -m unittest discover tests
+```
 
 ---
 

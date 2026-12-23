@@ -6,7 +6,7 @@ VENV_DIR="${ROOT_DIR}/.venv"
 CONDA_DIR="${ROOT_DIR}/.conda-env"
 REQ_FILE="${ROOT_DIR}/requirements.txt"
 MIN_PYTHON_MAJOR=3
-MIN_PYTHON_MINOR=9
+MIN_PYTHON_MINOR=10
 
 print_header() {
   printf '\nForex Factory Toolkit Environment Setup\n'
@@ -32,7 +32,7 @@ python_is_supported() {
   local interpreter="$1"
   "${interpreter}" - <<'PY'
 import sys
-sys.exit(0 if sys.version_info >= (3, 9) else 1)
+sys.exit(0 if sys.version_info >= (3, 10) else 1)
 PY
 }
 
@@ -41,7 +41,6 @@ pick_python_interpreter() {
     "python3.12"
     "python3.11"
     "python3.10"
-    "python3.9"
     "python3"
   )
 
@@ -123,7 +122,7 @@ main() {
   esac
 
   printf '\nNext steps:\n'
-  printf '  ./scripts/run.sh scrape --months this --format both\n'
+  printf '  ./scripts/run.sh scrape --months week\n'
   printf '  ./scripts/run.sh alerts-check\n'
   printf '  ./scripts/run.sh view\n'
 }

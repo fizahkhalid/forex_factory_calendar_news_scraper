@@ -28,8 +28,8 @@ class SchedulerTests(unittest.TestCase):
     def test_schedule_uses_preset(self):
         self.assertEqual(resolve_schedule("monthly", None), "0 0 1 * *")
 
-    def test_schedule_defaults_to_weekly(self):
-        self.assertEqual(resolve_schedule(None, None), "0 0 * * 0")
+    def test_schedule_defaults_to_daily(self):
+        self.assertEqual(resolve_schedule(None, None), "0 0 * * *")
 
     def test_alert_schedule_defaults_to_every_five_minutes(self):
         self.assertEqual(resolve_alert_schedule(None, None), "*/5 * * * *")

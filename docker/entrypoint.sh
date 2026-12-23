@@ -6,36 +6,6 @@ LOG_DIR="/app/state/logs"
 LOG_FILE="${LOG_DIR}/forex_factory_scrape.log"
 ALERT_LOG_FILE="${LOG_DIR}/forex_factory_alerts.log"
 
-resolve_schedule() {
-  if [[ -n "${CRON_SCHEDULE:-}" ]]; then
-    printf '%s' "${CRON_SCHEDULE}"
-    return
-  fi
-
-  case "${FF_SCHEDULE_PRESET:-weekly}" in
-    hourly) printf '0 * * * *' ;;
-    daily) printf '0 0 * * *' ;;
-    weekly) printf '0 0 * * 0' ;;
-    monthly) printf '0 0 1 * *' ;;
-    *) printf '0 0 * * 0' ;;
-  esac
-}
-
-resolve_alert_schedule() {
-  if [[ -n "${FF_ALERT_CRON_SCHEDULE:-}" ]]; then
-    printf '%s' "${FF_ALERT_CRON_SCHEDULE}"
-    return
-  fi
-
-  case "${FF_ALERT_SCHEDULE_PRESET:-every_5_minutes}" in
-    every_1_minute) printf '* * * * *' ;;
-    every_5_minutes) printf '*/5 * * * *' ;;
-    every_10_minutes) printf '*/10 * * * *' ;;
-    hourly) printf '0 * * * *' ;;
-    *) printf '*/5 * * * *' ;;
-  esac
-}
-
 run_scheduler_loop() {
   local schedule="$1"
   local command_name="$2"
@@ -62,12 +32,12 @@ run_scheduler_loop() {
 }
 
 if [[ "${MODE}" == "schedule" ]]; then
-  SCHEDULE="$(resolve_schedule)"
+  SCHEDULE="$(python3 -m ff_calendar_toolkit.cli schedule-info)"
   run_scheduler_loop "${SCHEDULE}" "scrape" "${LOG_FILE}"
 fi
 
 if [[ "${MODE}" == "alerts-schedule" ]]; then
-  ALERT_SCHEDULE="$(resolve_alert_schedule)"
+  ALERT_SCHEDULE="$(python3 -m ff_calendar_toolkit.cli alerts-schedule-info)"
   run_scheduler_loop "${ALERT_SCHEDULE}" "alerts-check" "${ALERT_LOG_FILE}"
 fi
 
