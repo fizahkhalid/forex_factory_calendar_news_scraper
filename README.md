@@ -14,7 +14,30 @@ Python scraper for the [Forex Factory](https://www.forexfactory.com/calendar) ec
 - Runs unattended via Docker Compose with built-in scheduling
 - Optional Streamlit UI for browsing data and editing rules live
 
-## Quickstart
+## Install with pip
+
+Needs Python 3.10+ and Google Chrome.
+
+```bash
+pip install forex-factory-calendar
+ff-calendar scrape --months this --currencies USD --impacts red
+```
+
+The files are written to `news/`. Times are in UTC unless you pass `--timezone`.
+
+In Python:
+
+```python
+from ff_calendar_toolkit import get_events
+
+events = get_events("2025-03", currencies=["USD"], impacts=["red"], timezone="Europe/London")
+```
+
+`get_events` returns a list of dicts and writes no files. Without filters it uses USD, EUR, GBP and CAD with red, orange and gray impact.
+
+For alerts, put a `config.yaml`, a `.env` and a `rules/` folder in the folder where you run `ff-calendar alerts-check`. See [Alert rules](#alert-rules) and [Notification setup](#notification-setup). The viewer is optional: `pip install "forex-factory-calendar[viewer]"`.
+
+## Quickstart from the repo
 
 **Docker (recommended)**
 

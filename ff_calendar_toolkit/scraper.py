@@ -1,4 +1,5 @@
 import os
+import re
 import time
 from datetime import datetime, timezone
 
@@ -9,6 +10,10 @@ from webdriver_manager.chrome import ChromeDriverManager
 
 from .config import ALLOWED_ELEMENT_TYPES, ICON_COLOR_MAP
 from .models import ScrapeContext
+
+
+class CalendarNotFoundError(RuntimeError):
+    pass
 
 
 class ForexFactoryScraper:
@@ -68,7 +73,13 @@ class ForexFactoryScraper:
     def parse_table(self, driver: webdriver.Chrome, month_name: str) -> list[dict]:
         data = []
         self.console.step("Parsing loaded calendar rows")
-        table = driver.find_element(By.CLASS_NAME, "calendar__table")
+        tables = driver.find_elements(By.CLASS_NAME, "calendar__table")
+        if not tables:
+            raise CalendarNotFoundError(
+                f"Forex Factory did not return the calendar. Page title: '{driver.title}'. "
+                "It can be a security check or a change on the site."
+            )
+        table = tables[0]
 
         for row in table.find_elements(By.TAG_NAME, "tr"):
             row_data = {}
@@ -111,14 +122,29 @@ class ForexFactoryScraper:
             next_month = (now.month % 12) + 1
             year = now.year if now.month < 12 else now.year + 1
             return datetime(year, next_month, 1).strftime("%B"), str(year), next_month
-        month_number = datetime.strptime(param.capitalize(), "%B").month
+        if re.fullmatch(r"\d{4}-\d{2}", param):
+            parsed = datetime.strptime(param, "%Y-%m")
+            return parsed.strftime("%B"), str(parsed.year), parsed.month
+        try:
+            month_number = datetime.strptime(param.capitalize(), "%B").month
+        except ValueError:
+            raise ValueError(
+                f"Unknown month '{month_param}'. Use this, next, a month name or YYYY-MM."
+            ) from None
         return param.capitalize(), str(now.year), month_number
+
+    def calendar_month(self, month_param: str) -> str:
+        param = month_param.lower()
+        if re.fullmatch(r"\d{4}-\d{2}", param):
+            return datetime.strptime(param, "%Y-%m").strftime("%b.%Y").lower()
+        return param
 
     def scrape_month(
         self, month_param: str, target_timezone: str | None
     ) -> tuple[list[dict], ScrapeContext]:
-        url = f"https://www.forexfactory.com/calendar?month={month_param.lower()}"
         month_name, year, month_number = self.resolve_month(month_param)
+        calendar_month = self.calendar_month(month_param)
+        url = f"https://www.forexfactory.com/calendar?month={calendar_month}"
         self.console.step(f"Navigating to {url}")
         driver = self.init_driver()
         try:
@@ -129,7 +155,8 @@ class ForexFactoryScraper:
             )
             self.console.step(f"Browser timezone detected as {source_timezone}")
             self.scroll_to_end(driver)
-            rows = self.parse_table(driver, month_name)
+            detail_month = calendar_month if "." in calendar_month else month_name
+            rows = self.parse_table(driver, detail_month)
             context = ScrapeContext(
                 month_param=month_param.lower(),
                 month_name=month_name,

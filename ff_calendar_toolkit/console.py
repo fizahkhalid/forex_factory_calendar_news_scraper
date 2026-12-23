@@ -7,13 +7,16 @@ except ModuleNotFoundError:
 
 
 class AppConsole:
-    def __init__(self) -> None:
+    def __init__(self, quiet: bool = False) -> None:
+        self.quiet = quiet
         self.console = Console() if Console else None
 
     def _stamp(self) -> str:
         return datetime.now().strftime("%H:%M:%S")
 
     def _line(self, label: str, color: str, message: str) -> None:
+        if self.quiet:
+            return
         if self.console:
             self.console.print(
                 f"[dim]{self._stamp()}[/dim] [{color}]{label:<7}[/{color}] {message}"

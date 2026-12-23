@@ -1,4 +1,5 @@
 import argparse
+import importlib.util
 import os
 import subprocess
 import sys
@@ -26,7 +27,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     scrape = subparsers.add_parser("scrape", help="Run the scraper and write output files")
     scrape.add_argument("--config", help="Path to YAML config file")
-    scrape.add_argument("--months", nargs="+", help="Month selectors such as this next")
+    scrape.add_argument("--months", nargs="+", help="Months: this, next, a month name or YYYY-MM")
     scrape.add_argument(
         "--format",
         dest="output_format",
@@ -84,6 +85,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def _prepare_args(argv: list[str] | None) -> list[str]:
     args = list(argv) if argv is not None else sys.argv[1:]
+    if args and args[0] in {"-h", "--help"}:
+        return args
     if not args or args[0] not in {"scrape", "view", "alerts-check", "schedule-info", "alerts-schedule-info", "test-notify"}:
         return ["scrape", *args]
     return args
@@ -137,12 +140,20 @@ def main(argv: list[str] | None = None) -> int:
         return AlertService(console).run(options)
 
     options = build_run_options(args)
+    from .scraper import CalendarNotFoundError
     from .service import ScrapeService
 
-    return ScrapeService(console).run(options)
+    try:
+        return ScrapeService(console).run(options)
+    except (CalendarNotFoundError, ValueError) as exc:
+        console.error(str(exc))
+        return 1
 
 
 def run_viewer(console: AppConsole, args) -> int:
+    if importlib.util.find_spec("streamlit") is None:
+        console.error('The viewer needs Streamlit. Run: pip install "forex-factory-calendar\\[viewer]"')
+        return 1
     options = build_view_options(args)
     env = os.environ.copy()
     env["FF_CONFIG_PATH"] = str(options.config_path)
