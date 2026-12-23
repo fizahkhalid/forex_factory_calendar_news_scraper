@@ -144,9 +144,9 @@ def _post_form(url: str, payload: bytes) -> None:
 
 
 def _perform_request(url: str, payload: bytes, headers: dict) -> None:
-    # Mask the URL for logging — keep the domain, hide the token
+    # The rest of the address can hold a token.
     parsed = parse.urlparse(url)
-    safe_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path[:30]}…" if len(parsed.path) > 30 else f"{parsed.scheme}://{parsed.netloc}{parsed.path}"
+    safe_url = f"{parsed.scheme}://{parsed.hostname}"
 
     req = request.Request(url, data=payload, headers=headers, method="POST")
     try:
@@ -160,7 +160,7 @@ def _perform_request(url: str, payload: bytes, headers: dict) -> None:
         except Exception:
             body = "<unreadable>"
         raise NotificationError(
-            f"HTTP {exc.code} {exc.reason} from {safe_url} — response body: {body}"
+            f"HTTP {exc.code} {exc.reason} from {safe_url}, response body: {body}"
         ) from exc
     except URLError as exc:
-        raise NotificationError(f"Connection error to {safe_url} — {exc.reason}") from exc
+        raise NotificationError(f"Connection error to {safe_url}: {exc.reason}") from exc

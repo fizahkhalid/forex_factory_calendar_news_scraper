@@ -3,11 +3,12 @@ import unittest
 from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
+from urllib.error import URLError
 
 import pytz
 
 from ff_calendar_toolkit.alerts.models import AlertEvent, AlertRule
-from ff_calendar_toolkit.alerts.notifiers import NotifierFactory, render_message
+from ff_calendar_toolkit.alerts.notifiers import NotificationError, NotifierFactory, _perform_request, render_message
 from ff_calendar_toolkit.models import AlertConnector, AlertOptions
 
 
@@ -70,6 +71,13 @@ class AlertNotifierTests(unittest.TestCase):
                 "detail": "url",
             },
         )
+
+    def test_error_does_not_show_the_token(self):
+        for url in ("https://api.telegram.org/bot123:SECRET/sendMessage", "https://user:SECRET@hooks.test/SECRET?key=SECRET"):
+            with patch("ff_calendar_toolkit.alerts.notifiers.request.urlopen", side_effect=URLError("offline")):
+                with self.assertRaises(NotificationError) as caught:
+                    _perform_request(url, b"", {})
+            self.assertNotIn("SECRET", str(caught.exception))
 
     def test_render_message_contains_core_fields(self):
         message = render_message("Forex Alert", self.rule, self.event)
