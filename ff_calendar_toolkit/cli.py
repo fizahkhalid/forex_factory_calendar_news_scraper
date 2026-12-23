@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .config import DEFAULT_VIEWER_HOST, DEFAULT_VIEWER_PORT
 from .console import AppConsole
+from .models import CalendarNotFoundError
 from .runtime import (
     build_alert_options,
     build_run_options,
@@ -21,13 +22,13 @@ from .scheduler import resolve_alert_schedule, resolve_schedule
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Professional local-first Forex Factory calendar toolkit."
+        description="Forex Factory economic calendar as CSV or JSON files, with Discord, Telegram and webhook alerts."
     )
     subparsers = parser.add_subparsers(dest="command")
 
     scrape = subparsers.add_parser("scrape", help="Run the scraper and write output files")
     scrape.add_argument("--config", help="Path to YAML config file")
-    scrape.add_argument("--months", nargs="+", help="Months: this, next, a month name or YYYY-MM")
+    scrape.add_argument("--months", nargs="+", help="week (default, no browser), or a month: this, next, march, 2025-03")
     scrape.add_argument(
         "--format",
         dest="output_format",
@@ -44,7 +45,7 @@ def build_parser() -> argparse.ArgumentParser:
     scrape.add_argument(
         "--impacts",
         nargs="+",
-        help="Allowed impact levels, for example red orange gray",
+        help="red (high), orange (medium), yellow (low), gray (holiday)",
     )
     scrape.add_argument(
         "--show-browser",
@@ -140,7 +141,6 @@ def main(argv: list[str] | None = None) -> int:
         return AlertService(console).run(options)
 
     options = build_run_options(args)
-    from .scraper import CalendarNotFoundError
     from .service import ScrapeService
 
     try:

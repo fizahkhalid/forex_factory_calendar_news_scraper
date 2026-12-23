@@ -3,8 +3,8 @@ from unittest.mock import Mock, patch
 
 from ff_calendar_toolkit import get_events
 from ff_calendar_toolkit.console import AppConsole
-from ff_calendar_toolkit.models import ScrapeContext
-from ff_calendar_toolkit.scraper import CalendarNotFoundError, ForexFactoryScraper
+from ff_calendar_toolkit.models import CalendarNotFoundError, ScrapeContext
+from ff_calendar_toolkit.scraper import ForexFactoryScraper
 
 
 class MonthTests(unittest.TestCase):

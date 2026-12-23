@@ -4,26 +4,38 @@ from .config import (
     DEFAULT_TARGET_TIMEZONE,
 )
 from .console import AppConsole
-from .normalize import normalize_rows
-from .scraper import ForexFactoryScraper
+from .service import load_events
 
 
 def get_events(
-    month: str = "this",
+    month: str = "week",
     currencies: list[str] | None = None,
     impacts: list[str] | None = None,
     timezone: str = DEFAULT_TARGET_TIMEZONE,
     headless: bool = True,
 ) -> list[dict]:
-    """Scrape one month and return its events. month: this, next, march or 2025-03."""
-    scraper = ForexFactoryScraper(AppConsole(quiet=True), headless=headless)
-    rows, context = scraper.scrape_month(month, timezone)
-    return normalize_rows(
-        rows,
-        context.year,
-        context.source_timezone,
-        timezone,
+    """Return Forex Factory calendar events as a list of dicts. Writes no files.
+
+    month: "week" reads the official weekly export: fast, no browser, no actual values.
+        "this", "next", "march" or "2025-03" open the website in headless Chrome.
+    currencies: codes such as ["USD", "JPY"]. Default: CAD, EUR, GBP, USD.
+    impacts: "red" (high), "orange" (medium), "yellow" (low), "gray" (holiday).
+        Default: red, orange, gray.
+    timezone: tz database name such as "Europe/London". Default: UTC.
+
+    Every value is a string. Keys: time ("13:30", "All Day" or "Tentative"), timezone,
+    currency, impact, event, detail, actual, forecast, previous, day ("Fri"),
+    date ("07/03/2025", day first), scraped_at.
+
+    Raises CalendarNotFoundError if Forex Factory does not return the calendar,
+    and ValueError for an unknown month or impact.
+    """
+    records, _ = load_events(
+        month,
         currencies or DEFAULT_ALLOWED_CURRENCY_CODES,
         impacts or DEFAULT_ALLOWED_IMPACT_COLORS,
-        context.scraped_at,
+        timezone,
+        headless,
+        AppConsole(quiet=True),
     )
+    return records

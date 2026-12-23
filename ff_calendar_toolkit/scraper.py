@@ -9,11 +9,7 @@ from selenium.webdriver.chrome.service import Service
 from webdriver_manager.chrome import ChromeDriverManager
 
 from .config import ALLOWED_ELEMENT_TYPES, ICON_COLOR_MAP
-from .models import ScrapeContext
-
-
-class CalendarNotFoundError(RuntimeError):
-    pass
+from .models import CalendarNotFoundError, ScrapeContext
 
 
 class ForexFactoryScraper:
@@ -77,7 +73,8 @@ class ForexFactoryScraper:
         if not tables:
             raise CalendarNotFoundError(
                 f"Forex Factory did not return the calendar. Page title: '{driver.title}'. "
-                "It can be a security check or a change on the site."
+                "It can be a security check or a change on the site. "
+                "The month 'week' works without a browser."
             )
         table = tables[0]
 
@@ -129,7 +126,7 @@ class ForexFactoryScraper:
             month_number = datetime.strptime(param.capitalize(), "%B").month
         except ValueError:
             raise ValueError(
-                f"Unknown month '{month_param}'. Use this, next, a month name or YYYY-MM."
+                f"Unknown month '{month_param}'. Use week, this, next, a month name or YYYY-MM."
             ) from None
         return param.capitalize(), str(now.year), month_number
 
