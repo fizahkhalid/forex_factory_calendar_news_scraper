@@ -1,4 +1,5 @@
 import unittest
+from datetime import datetime
 from unittest.mock import Mock, patch
 
 from ff_calendar_toolkit import get_events
@@ -11,13 +12,14 @@ class MonthTests(unittest.TestCase):
     def setUp(self):
         self.scraper = ForexFactoryScraper(AppConsole(quiet=True))
 
-    def test_year_and_month(self):
-        self.assertEqual(self.scraper.resolve_month("2025-03"), ("March", "2025", 3))
-        self.assertEqual(self.scraper.calendar_month("2025-03"), "mar.2025")
+    def test_months(self):
+        for text, expected in (("2025-03", "mar.2025"), ("march", f"mar.{datetime.now():%Y}"), ("this", f"{datetime.now():%b.%Y}")):
+            self.assertEqual(f"{self.scraper.resolve_month(text):%b.%Y}".lower(), expected.lower())
 
-    def test_other_months_keep_their_url(self):
-        for month in ("this", "next", "march"):
-            self.assertEqual(self.scraper.calendar_month(month), month)
+    def test_next_month_after_december(self):
+        with patch("ff_calendar_toolkit.scraper.datetime", wraps=datetime) as clock:
+            clock.now.return_value = datetime(2026, 12, 31)
+            self.assertEqual(f"{self.scraper.resolve_month('next'):%Y-%m}", "2027-01")
 
     def test_unknown_month_says_what_is_allowed(self):
         with self.assertRaisesRegex(ValueError, "YYYY-MM"):

@@ -86,9 +86,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def _prepare_args(argv: list[str] | None) -> list[str]:
     args = list(argv) if argv is not None else sys.argv[1:]
-    if args and args[0] in {"-h", "--help"}:
-        return args
-    if not args or args[0] not in {"scrape", "view", "alerts-check", "schedule-info", "alerts-schedule-info", "test-notify"}:
+    if not args or (args[0].startswith("-") and args[0] not in {"-h", "--help"}):
         return ["scrape", *args]
     return args
 
@@ -97,6 +95,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(_prepare_args(argv))
     console = AppConsole()
+    try:
+        return run_command(console, args)
+    except (CalendarNotFoundError, ValueError) as exc:
+        console.error(str(exc))
+        return 1
+
+
+def run_command(console: AppConsole, args: argparse.Namespace) -> int:
     config_path = resolve_config_path(getattr(args, "config", None))
     env_path = load_env_file(config_path)
     if env_path.exists() and args.command not in {"schedule-info", "alerts-schedule-info"}:
@@ -143,16 +149,12 @@ def main(argv: list[str] | None = None) -> int:
     options = build_run_options(args)
     from .service import ScrapeService
 
-    try:
-        return ScrapeService(console).run(options)
-    except (CalendarNotFoundError, ValueError) as exc:
-        console.error(str(exc))
-        return 1
+    return ScrapeService(console).run(options)
 
 
 def run_viewer(console: AppConsole, args) -> int:
     if importlib.util.find_spec("streamlit") is None:
-        console.error('The viewer needs Streamlit. Run: pip install "forex-factory-calendar\\[viewer]"')
+        console.error('The viewer needs Streamlit. Run: pip install "forex-factory-calendar[viewer]"')
         return 1
     options = build_view_options(args)
     env = os.environ.copy()
@@ -172,11 +174,7 @@ def run_viewer(console: AppConsole, args) -> int:
         str(options.port),
     ]
     console.step(f"Launching viewer on http://{options.host}:{options.port}")
-    try:
-        return subprocess.call(command, env=env)
-    except FileNotFoundError:
-        console.error("Streamlit is not installed. Install requirements and try again.")
-        return 1
+    return subprocess.call(command, env=env)
 
 
 if __name__ == "__main__":

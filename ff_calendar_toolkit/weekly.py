@@ -47,7 +47,7 @@ def read_week(text: str, target_timezone: str) -> tuple[list[dict], ScrapeContex
 def _read_row(row: dict, target_timezone: str, scraped_at: str) -> dict:
     utc_date = datetime.strptime(row["Date"], "%m-%d-%Y").strftime("%d/%m/%Y")
     event_time, date, day = convert_time_zone(utc_date, row["Time"], "UTC", target_timezone)
-    # The export gives holidays a made-up time, the website shows "All Day".
+    # Holidays have a made-up time. It still gives the date the website shows in this timezone.
     if row["Impact"] == "Holiday":
         event_time = "All Day"
     return {

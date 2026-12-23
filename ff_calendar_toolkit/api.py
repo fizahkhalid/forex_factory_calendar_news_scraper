@@ -1,6 +1,7 @@
 from .config import (
     DEFAULT_ALLOWED_CURRENCY_CODES,
     DEFAULT_ALLOWED_IMPACT_COLORS,
+    DEFAULT_HEADLESS,
     DEFAULT_TARGET_TIMEZONE,
 )
 from .console import AppConsole
@@ -12,7 +13,7 @@ def get_events(
     currencies: list[str] | None = None,
     impacts: list[str] | None = None,
     timezone: str = DEFAULT_TARGET_TIMEZONE,
-    headless: bool = True,
+    headless: bool = DEFAULT_HEADLESS,
 ) -> list[dict]:
     """Return Forex Factory calendar events as a list of dicts. Writes no files.
 
@@ -28,7 +29,7 @@ def get_events(
     date ("07/03/2025", day first), scraped_at.
 
     Raises CalendarNotFoundError if Forex Factory does not return the calendar,
-    and ValueError for an unknown month or impact.
+    and ValueError for an unknown month, impact or timezone.
     """
     records, _ = load_events(
         month,

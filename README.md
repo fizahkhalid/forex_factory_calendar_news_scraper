@@ -162,20 +162,9 @@ How to create one:
 4. Click **Create Webhook** (or **New Webhook** if one already exists)
 5. Give it a name like `Forex Factory Alerts` and optionally upload an avatar
 6. Click **Copy Webhook URL**
-7. Paste it into your `.env` as shown below
+7. Paste it into your `.env` as `DISCORD_WEBHOOK_URL`
 
 Keep the webhook URL private. Anyone with it can post to your channel.
-
-```yaml
-- id: discord_main
-  type: discord
-  enabled: true
-  webhook_url_env: DISCORD_WEBHOOK_URL
-```
-
-```env
-DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/1234567890/xxxx
-```
 
 **Telegram**
 
@@ -270,7 +259,7 @@ For another Docker schedule, set `CRON_SCHEDULE` or `FF_ALERT_CRON_SCHEDULE` in 
 - Start with `week`. Use a month only for past data, future months or actual results.
 - Impacts are colors. `high` gives an error that lists the allowed values.
 - `date` is day first: `07/03/2025` is 7 March. Skip `All Day` and `Tentative` before you parse `time`.
-- An empty list means that no event passed the filters. A failure raises `CalendarNotFoundError` (no calendar came back) or `ValueError` (wrong month or impact).
+- An empty list means that no event passed the filters. A failure raises `CalendarNotFoundError` (no calendar came back) or `ValueError` (wrong month, impact or timezone).
 - `ff-calendar` exits with 0 when it worked and 1 when it failed. Read the data from `news/last_run/*.json`, not from the printed text.
 - `test-notify` and `alerts-check` send real messages.
 
@@ -279,7 +268,7 @@ For another Docker schedule, set `CRON_SCHEDULE` or `FF_ALERT_CRON_SCHEDULE` in 
 | Problem | What to do |
 |---|---|
 | `Forex Factory did not return the calendar` | Use `week`, or try the month again later. |
-| `Could not download the weekly export` | Wait before you try again. Too many downloads can be blocked. |
+| `Could not download the Forex Factory weekly export` | Wait before you try again. Too many downloads can be blocked. |
 | An event is missing | Check the filters. Low impact (`yellow`) and currencies such as JPY are off by default. |
 | No alert arrives | Run `ff-calendar test-notify`, then check that the event is in `news/`. |
 
