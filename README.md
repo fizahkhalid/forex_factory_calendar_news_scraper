@@ -1,7 +1,8 @@
-<h1 align="center">Forex Factory Calendar</h1>
+<h1 align="center">Forex Factory Calendar Scraper &amp; Alert System</h1>
 
 <p align="center">
-  The Forex Factory economic calendar in Python, with alerts on Discord, Telegram or any webhook.
+  Python scraper for the Forex Factory economic calendar.<br>
+  Get the events in Python, CSV or JSON, and an alert on Discord, Telegram or any webhook before the ones you choose.
 </p>
 
 <p align="center">
@@ -9,6 +10,8 @@
   <a href="https://pypi.org/project/forex-factory-calendar/"><img src="https://img.shields.io/badge/python-3.10%2B-blue" alt="Python 3.10 or newer"></a>
   <a href="https://github.com/fizahkhalid/forex_factory_calendar_news_scraper/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
 </p>
+
+**Get the events**
 
 ```python
 from ff_calendar_toolkit import get_events
@@ -22,12 +25,26 @@ Wed 13:30 Core PCE Price Index m/m 0.2%
 Wed 13:30 Final GDP q/q 4.3%
 ```
 
+**Get an alert before they happen**
+
+```text
+Forex Factory Alert
+Rule: usd-high-impact
+Event: Core PCE Price Index m/m
+Currency: USD
+Impact: red
+When: 23/12/2026 13:30 Europe/London
+Detail: https://www.forexfactory.com/...
+```
+
+See [Alerts](#alerts) to set it up.
+
 ## Features
 
+- **Alerts** on Discord, Telegram or a webhook, minutes before an event. Rules by currency, impact, name, keyword or weekday
 - **This week in about a second**, with no browser and no API key
 - **Full months**, past or future, through headless Chrome
 - **Filters** by currency and impact, with times in your timezone
-- **Alerts** before an event, with rules by currency, impact, name, keyword or weekday
 - **CSV and JSON** files, with a history of every run
 - **Docker Compose** setup that runs it all day
 
